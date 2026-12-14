@@ -114,8 +114,17 @@
     document.querySelectorAll(".grp[data-group] .chip").forEach(function (b) { var g = b.closest(".grp").dataset.group; b.setAttribute("aria-pressed", st[g][b.dataset.v] ? "true" : "false"); if (b.dataset.fam) b.hidden = any(st.fam) && !st.fam[b.dataset.fam]; });
     var famName = keys(st.fam).map(function (l) { return FAMN[l]; }).join(", ");
     $("cat-hint").textContent = famName ? "in " + famName : "";
+    // while a filter is on, the contents and the "in production" pictures step aside, so the matching solutions are
+    // what sits right under the bar (otherwise the full contents list there looks as if nothing was filtered)
+    $("contents").hidden = isFiltered(); $("production").hidden = isFiltered();
     paintActive();
     writeURL();
+  }
+  // after a filter change: bring the first matching solution up to just under the bar
+  function toResults() {
+    if (!isFiltered()) return;
+    var y = $("catalogue").getBoundingClientRect().top + window.pageYOffset - $("bar").offsetHeight;
+    if (Math.abs(window.pageYOffset - y) > 2) window.scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   function clearAll(keepQ) { st.fam = {}; st.cat = {}; st.scale = {}; st.lead = {}; st.tag = {}; if (!keepQ) { st.q = ""; $("q").value = ""; } apply(); }
   // the active secondary filters, as removable chips under the bar
@@ -157,19 +166,19 @@
     st.fam = {}; if (b.dataset.v) st.fam[b.dataset.v] = true;
     // drop category picks that belong to another family
     keys(st.cat).forEach(function (c) { if (any(st.fam) && !st.fam[CATFAM[c]]) delete st.cat[c]; });
-    apply();
+    apply(); toResults();
   });
   document.querySelectorAll(".grp[data-group]").forEach(function (g) {
     g.addEventListener("click", function (ev) {
       var b = ev.target.closest(".chip"); if (!b) return;
       var o = st[g.dataset.group], v = b.dataset.v; o[v] = !o[v];
-      apply();
+      apply(); toResults();
     });
   });
   $("active").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-rmf]"); if (!b) return;
     if (b.dataset.rmf === "q") { st.q = ""; $("q").value = ""; } else delete st[b.dataset.rmf][b.dataset.v];
-    apply();
+    apply(); toResults();
   });
   function openFilters(open) {
     var p = $("fpanel");
@@ -184,7 +193,7 @@
   $("fclose").addEventListener("click", function () { openFilters(false); });
   $("fscrim").addEventListener("click", function () { openFilters(false); });
   $("fclear").addEventListener("click", function () { st.cat = {}; st.scale = {}; st.lead = {}; st.tag = {}; apply(); });
-  var qt; $("q").addEventListener("input", function () { clearTimeout(qt); var v = this.value; qt = setTimeout(function () { st.q = v.trim(); apply(); }, 120); });
+  var qt; $("q").addEventListener("input", function () { clearTimeout(qt); var v = this.value; qt = setTimeout(function () { st.q = v.trim(); apply(); toResults(); }, 120); });
   $("clear-q").addEventListener("click", function () { st.q = ""; $("q").value = ""; apply(); $("q").focus(); });
   $("clear").addEventListener("click", function () { clearAll(); });
   $("empty-clear").addEventListener("click", function () { clearAll(); });
